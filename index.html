@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#1a1f3a">
+    <title>Trading Journal Mobile</title>
+    
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="manifest.json">
+    
+    <!-- Icons -->
+    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <style>
+        * {
+            -webkit-tap-highlight-color: transparent;
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+            background: linear-gradient(135deg, #0a0e27 0%, #1a1f3a 50%, #0a0e27 100%);
+            color: white;
+            overflow-x: hidden;
+            -webkit-user-select: none;
+            user-select: none;
+            position: fixed;
+            width: 100%;
+            height: 100%;
+        }
+        
+        .app-container {
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        
+        .content-area {
+            flex: 1;
+            overflow-y: auto;
+            overflow-x: hidden;
+            -webkit-overflow-scrolling: touch;
+            padding-bottom: 70px;
+        }
+        
+        .glass-card {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+        
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(10, 14, 39, 0.95);
+            backdrop-filter: blur(20px);
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            justify-content: space-around;
+            padding: 8px 0;
+            z-index: 1000;
+        }
+        
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 8px 16px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .nav-item.active {
+            color: #fda085;
+        }
+        
+        .stat-card {
+            background: linear-gradient(135deg, rgba(246, 211, 101, 0.1) 0%, rgba(253, 160, 133, 0.1) 100%);
+            border: 1px solid rgba(246, 211, 101, 0.2);
+        }
+        
+        .trade-card {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            margin-bottom: 12px;
+            border-radius: 12px;
+            padding: 16px;
+        }
+        
+        .badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+        
+        .badge-long {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        }
+        
+        .badge-short {
+            background: linear-gradient(135deg, #ee0979 0%, #ff6a00 100%);
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.9);
+            z-index: 9999;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+        
+        .modal.active {
+            display: flex;
+            align-items: flex-start;
+            padding-top: 20px;
+        }
+        
+        .modal-content {
+            background: #1a1f3a;
+            border-radius: 20px 20px 0 0;
+            width: 100%;
+            padding: 24px;
+            margin-top: auto;
+            animation: slideUp 0.3s ease;
+        }
+        
+        @keyframes slideUp {
+            from {
+                transform: translateY(100%);
+            }
+            to {
+                transform: translateY(0);
+            }
+        }
+        
+        input, select, textarea {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: white;
+            padding: 12px;
+            border-radius: 8px;
+            width: 100%;
+            font-size: 16px;
+        }
+        
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: rgba(246, 211, 101, 0.5);
+            background: rgba(255, 255, 255, 0.08);
+        }
+        
+        button {
+            padding: 14px 24px;
+            border-radius: 12px;
+            font-weight: 600;
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 16px;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #f6d365 0%, #fda085 100%);
+            color: #1a1f3a;
+        }
+        
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+        }
+        
+        .fab {
+            position: fixed;
+            bottom: 80px;
+            right: 20px;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #f6d365 0%, #fda085 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            box-shadow: 0 8px 24px rgba(246, 211, 101, 0.4);
+            z-index: 999;
+        }
+        
+        .page {
+            display: none;
+        }
+        
+        .page.active {
+            display: block;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: rgba(255, 255, 255, 0.5);
+        }
+        
+        .chart-container {
+            position: relative;
+            height: 200px;
+            margin-top: 16px;
+        }
+        
+        ::-webkit-scrollbar {
+            width: 4px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: rgba(246, 211, 101, 0.3);
+            border-radius: 2px;
+        }
+        
+        .swipe-delete {
+            position: absolute;
+            right: 0;
+            top: 0;
+            bottom: 0;
+            background: linear-gradient(135deg, #ee0979 0%, #ff6a00 100%);
+            display: flex;
+            align-items: center;
+            padding: 0 20px;
+            border-radius: 0 12px 12px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Content Area -->
+        <div class="content-area">
+            
+            <!-- Dashboard Page -->
+            <div id="dashboardPage" class="page active">
+                <div class="p-4">
+                    <!-- Header -->
+                    <div class="flex items-center justify-between mb-6">
+                        <div>
+                            <h1 class="text-2xl font-bold">Trading Journal</h1>
+                            <p class="text-sm text-gray-400">Track your performance</p>
+                        </div>
+                        <div class="text-3xl">📊</div>
+                    </div>
+                    
+                    <!-- Stats Grid -->
+                    <div class="grid grid-cols-2 gap-3 mb-6">
+                        <div class="stat-card glass-card rounded-xl p-4">
+                            <div class="text-xs text-gray-400 mb-1">Total P/L</div>
+                            <div id="dashTotalPnL" class="text-2xl font-bold text-yellow-400">$0.00</div>
+                            <div id="dashTotalPercent" class="text-xs text-gray-400">0.00%</div>
+                        </div>
+                        
+                        <div class="stat-card glass-card rounded-xl p-4">
+                            <div class="text-xs text-gray-400 mb-1">Win Rate</div>
+                            <div id="dashWinRate" class="text-2xl font-bold text-green-400">0%</div>
+                            <div id="dashWinCount" class="text-xs text-gray-400">0/0 wins</div>
+                        </div>
+                        
+                        <div class="stat-card glass-card rounded-xl p-4">
+                            <div class="text-xs text-gray-400 mb-1">Avg Win</div>
+                            <div id="dashAvgWin" class="text-2xl font-bold text-green-400">$0.00</div>
+                            <div class="text-xs text-gray-400">Per trade</div>
+                        </div>
+                        
+                        <div class="stat-card glass-card rounded-xl p-4">
+                            <div class="text-xs text-gray-400 mb-1">Avg Loss</div>
+                            <div id="dashAvgLoss" class="text-2xl font-bold text-red-400">$0.00</div>
+                            <div class="text-xs text-gray-400">Per trade</div>
+                        </div>
+                    </div>
+                    
+                    <!-- Equity Chart -->
+                    <div class="glass-card rounded-xl p-4 mb-6">
+                        <h3 class="text-sm font-bold mb-2">Equity Curve</h3>
+                        <div class="chart-container">
+                            <canvas id="equityChart"></canvas>
+                        </div>
+                    </div>
+                    
+                    <!-- Recent Trades -->
+                    <div>
+                        <h3 class="text-sm font-bold mb-3 flex items-center justify-between">
+                            <span>Recent Trades</span>
+                            <span id="recentCount" class="text-xs text-gray-400">0 trades</span>
+                        </h3>
+                        <div id="recentTradesList"></div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Trades Page -->
+            <div id="tradesPage" class="page">
+                <div class="p-4">
+                    <h2 class="text-xl font-bold mb-4">All Trades</h2>
+                    
+                    <!-- Filters -->
+                    <div class="glass-card rounded-xl p-3 mb-4">
+                        <div class="grid grid-cols-2 gap-2">
+                            <select id="filterType" onchange="filterTrades()" class="text-sm">
+                                <option value="all">All Trades</option>
+                                <option value="long">Long Only</option>
+                                <option value="short">Short Only</option>
+                                <option value="win">Wins Only</option>
+                                <option value="loss">Losses Only</option>
+                            </select>
+                            
+                            <select id="filterTime" onchange="filterTrades()" class="text-sm">
+                                <option value="all">All Time</option>
+                                <option value="today">Today</option>
+                                <option value="week">This Week</option>
+                                <option value="month">This Month</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div id="allTradesList"></div>
+                </div>
+            </div>
+            
+            <!-- Statistics Page -->
+            <div id="statsPage" class="page">
+                <div class="p-4">
+                    <h2 class="text-xl font-bold mb-4">Statistics</h2>
+                    
+                    <!-- Detailed Stats -->
+                    <div class="glass-card rounded-xl p-4 mb-4">
+                        <h3 class="text-sm font-bold mb-3">Performance Overview</h3>
+                        <div class="space-y-3">
+                            <div class="flex justify-between items-center">
+                                <span class="text-sm text-gray-400">Total Trades</span>
+                                <span id="statTotalTrades" class="font-bold">0</span>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-sm text-gray-400">Winning Trades</span>
+                                <span id="statWinTrades" class="font-bold text-green-400">0</span>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-sm text-gray-400">Losing Trades</span>
+                                <span id="statLossTrades" class="font-bold text-red-400">0</span>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-sm text-gray-400">Largest Win</span>
+                                <span id="statLargestWin" class="font-bold text-green-400">$0.00</span>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-sm text-gray-400">Largest Loss</span>
+                                <span id="statLargestLoss" class="font-bold text-red-400">$0.00</span>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-sm text-gray-400">Profit Factor</span>
+                                <span id="statProfitFactor" class="font-bold">0.00</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Win/Loss Chart -->
+                    <div class="glass-card rounded-xl p-4">
+                        <h3 class="text-sm font-bold mb-2">Win/Loss Distribution</h3>
+                        <div class="chart-container">
+                            <canvas id="winLossChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Settings Page -->
+            <div id="settingsPage" class="page">
+                <div class="p-4">
+                    <h2 class="text-xl font-bold mb-4">Settings</h2>
+                    
+                    <!-- Data Management -->
+                    <div class="glass-card rounded-xl p-4 mb-4">
+                        <h3 class="text-sm font-bold mb-3">Data Management</h3>
+                        <div class="space-y-2">
+                            <button onclick="exportData()" class="w-full btn-secondary">
+                                💾 Export Data (CSV)
+                            </button>
+                            <button onclick="backupData()" class="w-full btn-secondary">
+                                🔄 Backup All Data
+                            </button>
+                            <button onclick="clearAllData()" class="w-full btn-secondary text-red-400">
+                                🗑️ Clear All Data
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- About -->
+                    <div class="glass-card rounded-xl p-4">
+                        <h3 class="text-sm font-bold mb-3">About</h3>
+                        <div class="text-sm text-gray-400 space-y-2">
+                            <p><strong>Trading Journal Mobile</strong></p>
+                            <p>Version 1.0.0</p>
+                            <p>Track and analyze your trading performance on the go.</p>
+                            <p class="text-xs mt-4">All data is stored locally on your device. No cloud, no tracking.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- FAB Button -->
+        <button class="fab" onclick="openAddTradeModal()">+</button>
+        
+        <!-- Bottom Navigation -->
+        <div class="bottom-nav">
+            <div class="nav-item active" onclick="switchPage('dashboard')">
+                <div class="text-2xl">📊</div>
+                <div class="text-xs mt-1">Dashboard</div>
+            </div>
+            <div class="nav-item" onclick="switchPage('trades')">
+                <div class="text-2xl">📋</div>
+                <div class="text-xs mt-1">Trades</div>
+            </div>
+            <div class="nav-item" onclick="switchPage('stats')">
+                <div class="text-2xl">📈</div>
+                <div class="text-xs mt-1">Stats</div>
+            </div>
+            <div class="nav-item" onclick="switchPage('settings')">
+                <div class="text-2xl">⚙️</div>
+                <div class="text-xs mt-1">Settings</div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Add Trade Modal -->
+    <div id="tradeModal" class="modal">
+        <div class="modal-content">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-xl font-bold" id="modalTitle">Add Trade</h2>
+                <button onclick="closeTradeModal()" class="text-3xl">&times;</button>
+            </div>
+            
+            <form id="tradeForm" onsubmit="saveTrade(event)" class="space-y-3">
+                <input type="hidden" id="tradeId">
+                
+                <div>
+                    <label class="block text-xs text-gray-400 mb-1">Date *</label>
+                    <input type="date" id="tradeDate" required>
+                </div>
+                
+                <div>
+                    <label class="block text-xs text-gray-400 mb-1">Symbol *</label>
+                    <input type="text" id="tradeSymbol" placeholder="e.g., EURUSD" required>
+                </div>
+                
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs text-gray-400 mb-1">Type *</label>
+                        <select id="tradeType" required>
+                            <option value="long">Long (Buy)</option>
+                            <option value="short">Short (Sell)</option>
+                        </select>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-xs text-gray-400 mb-1">Size *</label>
+                        <input type="number" id="tradeSize" step="0.01" placeholder="1.0" required>
+                    </div>
+                </div>
+                
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs text-gray-400 mb-1">Entry *</label>
+                        <input type="number" id="tradeEntry" step="0.00001" required>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-xs text-gray-400 mb-1">Exit *</label>
+                        <input type="number" id="tradeExit" step="0.00001" required>
+                    </div>
+                </div>
+                
+                <div>
+                    <label class="block text-xs text-gray-400 mb-1">Notes</label>
+                    <textarea id="tradeNotes" rows="2" placeholder="Trade notes..."></textarea>
+                </div>
+                
+                <div class="flex gap-2 pt-2">
+                    <button type="submit" class="flex-1 btn-primary">Save</button>
+                    <button type="button" onclick="closeTradeModal()" class="flex-1 btn-secondary">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

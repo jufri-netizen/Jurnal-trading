@@ -1,0 +1,24 @@
+ICON PLACEHOLDER
+
+Untuk icon aplikasi, Anda bisa:
+
+1. Gunakan tool online untuk generate icon:
+   - https://realfavicongenerator.net/
+   - https://www.pwabuilder.com/imageGenerator
+   
+2. Upload logo/gambar Anda
+   - Pilih "Android Chrome"
+   - Download icon-192.png dan icon-512.png
+   
+3. Atau gunakan emoji sebagai icon sementara:
+   - Buka https://favicon.io/emoji-favicons/
+   - Pilih emoji 📊 atau 💹
+   - Download dan rename jadi icon-192.png dan icon-512.png
+
+4. Letakkan file icon di folder yang sama dengan index.html
+
+Ukuran yang dibutuhkan:
+- icon-192.png (192x192 pixels)
+- icon-512.png (512x512 pixels)
+
+Format: PNG dengan background transparan
